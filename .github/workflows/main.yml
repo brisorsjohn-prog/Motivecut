@@ -11,10 +11,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-defaults:
-  run:
-    working-directory: motive-work
-
 jobs:
   web:
     name: Lint, typecheck, web build
@@ -22,15 +18,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Extract project zip
+        run: |
+          ZIP="$(find . -name '*.zip' -not -path './app/*' | head -1)"
+          echo "Using zip: $ZIP"
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d app
+          ls app
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - run: npm install
-      - run: npm run lint
-      - run: npm run typecheck
+      - name: Install dependencies
+        working-directory: app/motive-work
+        run: npm install
+
+      - name: Lint
+        working-directory: app/motive-work
+        run: npm run lint
+
+      - name: Typecheck
+        working-directory: app/motive-work
+        run: npm run typecheck
 
       - name: Next.js production build
+        working-directory: app/motive-work
         run: npm run build
         env:
           DATABASE_URL: postgres://user:pass@localhost:5432/motive
@@ -41,6 +54,13 @@ jobs:
     needs: web
     steps:
       - uses: actions/checkout@v4
+
+      - name: Extract project zip
+        run: |
+          ZIP="$(find . -name '*.zip' -not -path './app/*' | head -1)"
+          echo "Using zip: $ZIP"
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d app
 
       - uses: actions/setup-node@v4
         with:
@@ -59,23 +79,21 @@ jobs:
             build-tools;35.0.0
             build-tools;36.0.0
 
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('motive-work/android/**/*.gradle', 'motive-work/android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
+      - name: Install dependencies
+        working-directory: app/motive-work
+        run: npm install
 
-      - run: npm install
-      - run: chmod +x android/gradlew
+      - name: Make gradlew executable
+        working-directory: app/motive-work
+        run: chmod +x android/gradlew
 
       - name: Build debug APK
+        working-directory: app/motive-work
         run: node scripts/android.mjs
 
       - uses: actions/upload-artifact@v4
         with:
           name: motive-debug-apk
-          path: motive-work/public/downloads/motive-debug.apk
+          path: app/motive-work/public/downloads/motive-debug.apk
           if-no-files-found: error
           retention-days: 14
