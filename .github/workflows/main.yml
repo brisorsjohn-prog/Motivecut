@@ -21,17 +21,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       # postinstall runs scripts/codec.mjs (copies the FFmpeg wasm core)
-      - run: npm ci
+      - run: npm install
       - run: npm run lint
       - run: npm run typecheck
 
       - name: Next.js production build
         run: npm run build
         env:
-          # Only needed by the /api/health check at runtime, not at build time
           DATABASE_URL: postgres://user:pass@localhost:5432/motive
 
   android:
@@ -44,7 +42,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - uses: actions/setup-java@v4
         with:
@@ -67,10 +64,9 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - run: npm ci
+      - run: npm install
       - run: chmod +x android/gradlew
 
-      # Vite build -> cap sync android -> gradle :app:assembleDebug
       - name: Build debug APK
         run: node scripts/android.mjs
 
