@@ -102,12 +102,29 @@ jobs:
         working-directory: app/motive-work
         run: mkdir -p public/audio public/stills public/speech-samples
 
+      - name: Create Android resources missing from the zip
+        working-directory: app/motive-work/android/app/src/main/res
+        run: |
+          mkdir -p drawable mipmap-anydpi
+          cat > drawable/splash.xml << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#101113"/>
+          </shape>
+          XML
+          cat > mipmap-anydpi/ic_launcher_foreground.xml << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_launcher_foreground"/>
+          </layer-list>
+          XML
+          ls drawable mipmap-anydpi
+
       - name: Regenerate missing Gradle wrapper
         working-directory: app/motive-work/android
         run: |
           gradle wrapper --gradle-version 8.14.3
           chmod +x gradlew
-          ls -la gradle/wrapper
 
       - name: Build debug APK
         working-directory: app/motive-work
